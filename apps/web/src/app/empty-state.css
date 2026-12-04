@@ -1,0 +1,6 @@
+.ring{background:#eeeef3}
+.form-notice{margin:0;color:#187b5f;font-size:10px}
+.profile-glyph{font-size:14px;color:#8b78d7}
+.logout-action{margin-left:auto;border:0;background:none;padding:4px;color:#8a8b98;font-size:9px}
+.logout-action:hover{color:#5f4ab8}
+@media(prefers-color-scheme:dark){.ring{background:#35343d}}

@@ -1,0 +1,351 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  MANAGER
+  EMPLOYEE
+}
+
+enum EmploymentType {
+  FULL_TIME
+  PART_TIME
+  CONTRACTOR
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  UNDER_REVIEW
+  COMPLETED
+  BLOCKED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum AttendanceMode {
+  OFFICE
+  WFH
+  CLIENT_VISIT
+  HALF_DAY
+  LEAVE
+  ABSENT
+}
+
+enum AttendanceEventType {
+  CHECK_IN
+  CHECK_OUT
+  MODE_CHANGE
+  OVERRIDE
+  VERIFY
+}
+
+enum LeaveType {
+  SICK
+  CASUAL
+  PAID
+  UNPAID
+}
+
+enum TagType {
+  PROJECT
+  CLIENT
+}
+
+model User {
+  id                   String           @id @default(uuid()) @db.Uuid
+  email                String           @unique
+  name                 String
+  passwordHash         String?
+  googleSubject        String?          @unique
+  role                 Role             @default(EMPLOYEE)
+  departmentId         String?          @db.Uuid
+  managerId            String?          @db.Uuid
+  employmentType       EmploymentType?
+  active               Boolean          @default(true)
+  archivedAt           DateTime?        @db.Timestamptz(6)
+  workValueEnabled     Boolean          @default(false)
+  referenceHourlyRate  Decimal?         @db.Decimal(19, 4)
+  referenceMonthlyRate Decimal?         @db.Decimal(19, 4)
+  currencyCode         String           @default("INR") @db.Char(3)
+  timezone             String           @default("Asia/Kolkata")
+  createdAt            DateTime         @default(now()) @db.Timestamptz(6)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(6)
+  department           Department?      @relation(fields: [departmentId], references: [id])
+  manager              User?            @relation("UserManager", fields: [managerId], references: [id])
+  reports              User[]           @relation("UserManager")
+  memberships          TeamMembership[]
+  assignedTasks        Task[]           @relation("TaskAssignee")
+  createdTasks         Task[]            @relation("TaskCreator")
+  logs                 WorkLog[]
+  timers               TimerSession[]
+  attendanceEvents     AttendanceEvent[]
+  attendanceCreated    AttendanceEvent[] @relation("AttendanceCreatedBy")
+  leaveRequests        LeaveRequest[]
+  leaveQuotas          LeaveQuota[]
+  auditEntries         AuditLog[]        @relation("AuditActor")
+  invitations          Invitation[]      @relation("InvitationActor")
+  resetTokens          PasswordResetToken[]
+  sessions             RefreshSession[]
+  notifications        Notification[]
+  shifts               UserShift[]
+  teamsManaged         Team[]            @relation("TeamManager")
+  exchangeRatesEntered CurrencyExchangeRate[]
+}
+
+model Department {
+  id         String    @id @default(uuid()) @db.Uuid
+  name       String    @unique
+  archivedAt DateTime? @db.Timestamptz(6)
+  users      User[]
+}
+
+model Team {
+  id         String           @id @default(uuid()) @db.Uuid
+  name       String           @unique
+  managerId  String?          @db.Uuid
+  archivedAt DateTime?        @db.Timestamptz(6)
+  manager    User?            @relation("TeamManager", fields: [managerId], references: [id])
+  members    TeamMembership[]
+}
+
+model TeamMembership {
+  userId   String    @db.Uuid
+  teamId   String    @db.Uuid
+  joinedAt DateTime  @default(now()) @db.Timestamptz(6)
+  leftAt   DateTime? @db.Timestamptz(6)
+  user     User      @relation(fields: [userId], references: [id])
+  team     Team      @relation(fields: [teamId], references: [id])
+  @@id([userId, teamId, joinedAt])
+  @@index([teamId, leftAt])
+}
+
+model Invitation {
+  id          String    @id @default(uuid()) @db.Uuid
+  email       String
+  role        Role
+  tokenHash   String    @unique
+  invitedById String    @db.Uuid
+  expiresAt   DateTime  @db.Timestamptz(6)
+  acceptedAt  DateTime? @db.Timestamptz(6)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(6)
+  invitedBy   User      @relation("InvitationActor", fields: [invitedById], references: [id])
+  @@index([email, acceptedAt])
+}
+
+model ShiftSchedule {
+  id                String     @id @default(uuid()) @db.Uuid
+  name              String
+  timezone          String     @default("Asia/Kolkata")
+  startLocalTime   String
+  endLocalTime     String
+  lateGraceMinutes Int        @default(0)
+  earlyGraceMinutes Int       @default(0)
+  archivedAt       DateTime?  @db.Timestamptz(6)
+  assignments      UserShift[]
+}
+
+model UserShift {
+  userId        String        @db.Uuid
+  shiftId       String        @db.Uuid
+  effectiveFrom DateTime      @db.Date
+  effectiveTo   DateTime?     @db.Date
+  user          User          @relation(fields: [userId], references: [id])
+  shift         ShiftSchedule @relation(fields: [shiftId], references: [id])
+  @@id([userId, shiftId, effectiveFrom])
+}
+
+model ProjectTag {
+  id         String   @id @default(uuid()) @db.Uuid
+  name       String
+  type       TagType
+  archivedAt DateTime? @db.Timestamptz(6)
+  tasks      Task[]
+  @@unique([name, type])
+}
+
+model Task {
+  id              String     @id @default(uuid()) @db.Uuid
+  title           String
+  descriptionHtml String?
+  managerFeedback String?
+  status          TaskStatus @default(TODO)
+  priority        Priority   @default(MEDIUM)
+  executionDate   DateTime   @db.Date
+  assigneeId      String     @db.Uuid
+  creatorId       String     @db.Uuid
+  projectTagId    String?    @db.Uuid
+  carriedFromId   String?    @db.Uuid
+  archivedAt      DateTime?  @db.Timestamptz(6)
+  createdAt       DateTime   @default(now()) @db.Timestamptz(6)
+  updatedAt       DateTime   @updatedAt @db.Timestamptz(6)
+  assignee        User       @relation("TaskAssignee", fields: [assigneeId], references: [id])
+  creator         User       @relation("TaskCreator", fields: [creatorId], references: [id])
+  projectTag      ProjectTag? @relation(fields: [projectTagId], references: [id])
+  carriedFrom     Task?      @relation("TaskCarry", fields: [carriedFromId], references: [id])
+  carryOvers      Task[]     @relation("TaskCarry")
+  logs            WorkLog[]
+  timers          TimerSession[]
+  proofs          TaskProof[]
+  @@index([assigneeId, executionDate, status])
+  @@index([projectTagId, executionDate])
+}
+
+model TaskProof {
+  id        String   @id @default(uuid()) @db.Uuid
+  taskId    String   @db.Uuid
+  url       String
+  label     String?
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  task      Task     @relation(fields: [taskId], references: [id])
+}
+
+model WorkLog {
+  id             String         @id @default(uuid()) @db.Uuid
+  taskId         String         @db.Uuid
+  userId         String         @db.Uuid
+  loggedAt       DateTime       @default(now()) @db.Timestamptz(6)
+  hours          Decimal        @db.Decimal(12, 4)
+  workValue      Decimal?       @db.Decimal(19, 4)
+  currencyCode   String?        @db.Char(3)
+  note           String?
+  approvalStatus ApprovalStatus @default(PENDING)
+  reviewedById   String?        @db.Uuid
+  reviewedAt     DateTime?      @db.Timestamptz(6)
+  reviewFeedback String?
+  task           Task           @relation(fields: [taskId], references: [id])
+  user           User           @relation(fields: [userId], references: [id])
+  @@index([userId, loggedAt])
+  @@index([taskId, approvalStatus])
+}
+
+model TimerSession {
+  id            String   @id @default(uuid()) @db.Uuid
+  userId        String   @db.Uuid
+  taskId        String?  @db.Uuid
+  startedAt     DateTime @db.Timestamptz(6)
+  stoppedAt     DateTime? @db.Timestamptz(6)
+  accumulatedMs BigInt   @default(0)
+  pausedAt      DateTime? @db.Timestamptz(6)
+  user          User     @relation(fields: [userId], references: [id])
+  task          Task?    @relation(fields: [taskId], references: [id])
+  @@index([userId, stoppedAt])
+}
+
+model AttendanceEvent {
+  id          String              @id @default(uuid()) @db.Uuid
+  userId      String              @db.Uuid
+  eventType   AttendanceEventType
+  mode        AttendanceMode?
+  occurredAt  DateTime            @default(now()) @db.Timestamptz(6)
+  source      String
+  note        String?
+  createdById String?             @db.Uuid
+  late        Boolean             @default(false)
+  earlyDeparture Boolean          @default(false)
+  verifiedEventId String?         @unique @db.Uuid
+  user        User                @relation(fields: [userId], references: [id])
+  createdBy   User?               @relation("AttendanceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  verifiedEvent AttendanceEvent?   @relation("AttendanceVerification", fields: [verifiedEventId], references: [id])
+  verification AttendanceEvent?   @relation("AttendanceVerification")
+  @@index([userId, occurredAt])
+}
+
+model LeaveRequest {
+  id             String         @id @default(uuid()) @db.Uuid
+  userId         String         @db.Uuid
+  type           LeaveType
+  startDate      DateTime       @db.Date
+  endDate        DateTime       @db.Date
+  reason         String
+  status         ApprovalStatus @default(PENDING)
+  reviewerId     String?        @db.Uuid
+  reviewedAt     DateTime?      @db.Timestamptz(6)
+  reviewFeedback String?
+  user           User           @relation(fields: [userId], references: [id])
+  @@index([userId, startDate, endDate])
+  @@index([status, startDate])
+}
+
+model LeaveQuota {
+  id     String   @id @default(uuid()) @db.Uuid
+  userId String   @db.Uuid
+  type   LeaveType
+  year   Int
+  days   Decimal  @db.Decimal(8, 2)
+  user   User     @relation(fields: [userId], references: [id])
+  @@unique([userId, type, year])
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  entityType String
+  entityId   String   @db.Uuid
+  action     String
+  oldValue   Json?
+  newValue   Json?
+  occurredAt DateTime @default(now()) @db.Timestamptz(6)
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id])
+  @@index([entityType, entityId, occurredAt])
+  @@index([actorId, occurredAt])
+}
+
+model Notification {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @db.Uuid
+  channel   String
+  title     String
+  body      String
+  readAt    DateTime? @db.Timestamptz(6)
+  createdAt DateTime @default(now()) @db.Timestamptz(6)
+  user      User     @relation(fields: [userId], references: [id])
+  @@index([userId, readAt, createdAt])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  usedAt    DateTime? @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id])
+}
+
+model RefreshSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(6)
+  revokedAt DateTime? @db.Timestamptz(6)
+  user      User      @relation(fields: [userId], references: [id])
+}
+
+model CurrencyExchangeRate {
+  id             String   @id @default(uuid()) @db.Uuid
+  fromCurrency   String   @db.Char(3)
+  toCurrency     String   @db.Char(3)
+  rate           Decimal  @db.Decimal(19, 8)
+  effectiveDate  DateTime @db.Date
+  enteredById    String   @db.Uuid
+  createdAt      DateTime @default(now()) @db.Timestamptz(6)
+  enteredBy      User     @relation(fields: [enteredById], references: [id])
+  @@unique([fromCurrency, toCurrency, effectiveDate])
+}

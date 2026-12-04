@@ -1,0 +1,3 @@
+.active-timer-banner{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.active-timer-banner>div{display:flex;gap:10px;flex-wrap:wrap}
+@media(max-width:520px){.active-timer-banner{align-items:flex-start;flex-direction:column}}
