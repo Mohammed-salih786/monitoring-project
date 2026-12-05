@@ -200,10 +200,12 @@ def google_login():
 def accept_invitation():
     payload = body_json() or {}
     token = str(payload.get('token', ''))
-    name, password = str(payload.get('name', '')).strip(), str(payload.get('password', ''))
+    name, email, password = str(payload.get('name', '')).strip(), str(payload.get('email', '')).strip().lower(), str(payload.get('password', ''))
     invitation = collection('invitations').find_one({'tokenHash': token_hash(token), 'acceptedAt': None, 'expiresAt': {'$gt': now_utc()}})
     if not invitation:
         return error('Invitation is invalid or expired', 401)
+    if email != invitation['email']:
+        return error('Email address does not match this invitation', 400)
     if len(name) < 1 or len(name) > 120 or len(password) < 12:
         return error('Name is required and password must contain at least 12 characters')
     user = {'_id': str(uuid.uuid4()), 'email': invitation['email'], 'name': name, 'role': invitation['role'],
