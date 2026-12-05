@@ -1,0 +1,4 @@
+﻿'use client';
+import { FormEvent, useState } from 'react';
+import { useRouter } from 'next/navigation';
+export default function InvitationTokenForm() { const router = useRouter(); const [error, setError] = useState(''); function submit(event: FormEvent<HTMLFormElement>) { event.preventDefault(); const form = new FormData(event.currentTarget); const token = String(form.get('token') || '').trim(); if (!token) { setError('Enter the invitation token from your email.'); return; } router.push(`/accept-invitation?token=${encodeURIComponent(token)}`); } return <form className="login-form" onSubmit={submit}><label>Invitation token<input name="token" autoComplete="off" required maxLength={200} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button login-submit">Continue registration</button></form>; }

@@ -1,9 +1,4 @@
-import LoginForm from './login-form';
-import Link from 'next/link';
+﻿import Link from 'next/link';
 import './login.css';
-
 export const metadata = { title: 'Sign in · Workplace' };
-
-export default function LoginPage() {
-  return <main className="auth-page"><Link className="brand auth-brand" href="/"><span className="brand-mark">W</span><span>workplace<span className="brand-dot">.</span></span></Link><section className="auth-card"><div className="auth-kicker">YOUR WORKSPACE</div><h1>Welcome back</h1><p>Sign in to continue to your workspace.</p><LoginForm /></section><footer className="auth-footer">Secure workspace access · Asia/Kolkata</footer></main>;
-}
+export default function LoginPage() { return <main className="auth-page"><Link className="brand auth-brand" href="/"><span className="brand-mark">W</span><span>workplace<span className="brand-dot">.</span></span></Link><section className="auth-card"><div className="auth-kicker">SIGN IN</div><h1>Choose your workspace</h1><p>Select your role to continue to the correct sign-in page.</p><div className="auth-choice-list"><Link href="/employee/login"><strong>Employee</strong><span>Sign in to your personal workspace</span></Link><Link href="/admin/login"><strong>Admin</strong><span>Sign in to manage the organization</span></Link></div><Link className="forgot-link auth-bottom-link" href="/register">Need to register?</Link></section><footer className="auth-footer">Secure workspace access · Asia/Kolkata</footer></main>; }

@@ -1,0 +1,5 @@
+﻿import Link from 'next/link';
+import '../../login/login.css';
+export const metadata = { title: 'Admin registration · Workplace' };
+export default function AdminRegisterPage() { return <main className="auth-page"><Link className="brand auth-brand" href="/"><span className="brand-mark">W</span><span>workplace<span className="brand-dot">.</span></span></Link><section className="auth-card"><div className="auth-kicker">ADMIN REGISTRATION</div><h1>Secure admin setup</h1><p>There is no public Admin sign-up. The first Admin account must be created once by the workspace operator using the secure CLI bootstrap command. Existing Admins can invite employees and managers from the Admin panel.</p><div className="invite-note">For initial setup, configure ADMIN_NAME, ADMIN_EMAIL, and ADMIN_PASSWORD in the private environment, then run <code>npm run bootstrap:admin</code>. Do not share these credentials.</div><Link className="forgot-link auth-bottom-link" href="/admin/login">Already have an Admin account? Sign in</Link></section></main>; }
+

@@ -1,0 +1,4 @@
+﻿import Link from 'next/link';
+import '../login/login.css';
+export const metadata = { title: 'Register · Workplace' };
+export default function RegisterPage() { return <main className="auth-page"><Link className="brand auth-brand" href="/"><span className="brand-mark">W</span><span>workplace<span className="brand-dot">.</span></span></Link><section className="auth-card"><div className="auth-kicker">ACCOUNT SETUP</div><h1>Choose registration</h1><p>Workplace accounts are created through invitations or secure admin setup.</p><div className="auth-choice-list"><Link href="/employee/register"><strong>Employee</strong><span>Register with an invitation token</span></Link><Link href="/admin/register"><strong>Admin</strong><span>Initial Admin setup information</span></Link></div><Link className="forgot-link auth-bottom-link" href="/login">Back to sign in</Link></section></main>; }
