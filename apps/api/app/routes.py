@@ -19,6 +19,7 @@ from flask import Blueprint, g, jsonify, request
 from google.auth.transport import requests as google_requests
 from google.oauth2 import id_token
 from pymongo import ReturnDocument
+from pymongo.errors import DuplicateKeyError
 
 from .db import collection, mongo
 from .security import issue_tokens, now_utc, password_hash, public_user, redis_client, require_auth, roles, token_hash, verify_password
@@ -171,6 +172,30 @@ def login():
     if not user or not verify_password(user.get('passwordHash'), password):
         return error('Email or password is incorrect', 401)
     return respond(issue_tokens(user))
+
+
+@api.post('/auth/register')
+@limit('5 per minute')
+def register_employee():
+    payload = body_json() or {}
+    name = str(payload.get('name', '')).strip()
+    email = str(payload.get('email', '')).strip().lower()
+    password = str(payload.get('password', ''))
+    if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+', email) or len(email) > 254:
+        return error('Enter a valid email address')
+    if not name or len(name) > 120:
+        return error('Name is required and must be at most 120 characters')
+    if len(password) < 12 or len(password) > 200:
+        return error('Password must contain at least 12 characters')
+    user = {'_id': str(uuid.uuid4()), 'email': email, 'name': name, 'role': 'EMPLOYEE',
+        'active': True, 'passwordHash': password_hash(password), 'timezone': os.getenv('DEFAULT_TIMEZONE', 'Asia/Kolkata'),
+        'currencyCode': os.getenv('DEFAULT_CURRENCY', 'INR'), 'workValueEnabled': False, 'teamIds': [],
+        'createdAt': now_utc()}
+    try:
+        collection('users').insert_one(user)
+    except DuplicateKeyError:
+        return error('An account already exists for this email address', 409)
+    return respond(issue_tokens(user), 201)
 
 
 @api.post('/auth/google')

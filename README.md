@@ -25,6 +25,6 @@ Set `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` temporarily in `.env`. The 
 
 ## Implementation status
 
-Implemented in this build: empty-state dashboard shell, invite-only authentication, scoped employee directory, task and work-log APIs, server-timestamped timers, attendance check-in/out and verification, configurable shifts, leave request and review APIs, and attendance/leave screens. Dashboard KPIs remain blank until analytics queries are implemented; no totals are fabricated.
+Implemented in this build: empty-state dashboard shell, employee self-registration with a fixed Employee role, CLI-only initial Admin bootstrap, scoped employee directory, task and work-log APIs, server-timestamped timers, attendance check-in/out and verification, configurable shifts, leave request and review APIs, and attendance/leave screens. Dashboard KPIs remain blank until analytics queries are implemented; no totals are fabricated.
 
 Still required for the full requested platform: leave quotas and calendar, analytics and currency-aware totals, filtered async CSV/XLSX/PDF exports, BullMQ workflows, in-app/Slack/WhatsApp notifications, richer settings and directory editing, reports and audit log screens, OAuth deployment configuration, and end-to-end Atlas-backed verification. S3/MinIO is provisioned locally but file upload flows are not implemented. Configure Atlas and Redis, then install the Flask dependencies before running the API.
