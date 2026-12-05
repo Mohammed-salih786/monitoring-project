@@ -1,16 +1,19 @@
-# API
+# Flask API
 
-NestJS REST API. `GET /api/v1/health` is the liveness endpoint and `/api/docs` serves OpenAPI. Validation rejects unknown DTO fields. Email/password and verified Google sign-in, invitation acceptance, email invitation delivery, single-use password reset, refresh-token rotation, logout revocation, scoped employee directory, tasks, decimal work logs and server-timestamped timers are implemented. Attendance events, attendance verification, Admin overrides, shift schedules, leave requests and scoped manager reviews are also implemented. Analytics and exports are not implemented yet. No business endpoint should be added without server-side role and record-scope authorization.
+Python 3.12 Flask REST API backed by MongoDB Atlas. `GET /api/v1/health` checks the database connection, and `/api/docs` serves the OpenAPI document. Collections and indexes are created on first API request; no business documents are seeded.
 
-Run from the repository root after installing dependencies and starting PostgreSQL:
+From the repository root, install Python dependencies and start the API:
 
 ```sh
-npm run prisma:generate
+python -m venv .venv
+# Windows PowerShell: .venv\Scripts\Activate.ps1
+# macOS/Linux: source .venv/bin/activate
+pip install -r apps/api/requirements.txt
 npm run dev:api
 ```
 
-The first Admin bootstrap reads `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the root `.env`, hashes the password with Argon2id, and serializes concurrent bootstrap attempts with a PostgreSQL advisory lock.
+Set `MONGODB_URI` and `MONGODB_DB` for your Atlas cluster. Configure Atlas Network Access and use a least-privilege database user. Redis is required for rate limits, access-token revocation, and idle session state. The first Admin bootstrap reads `ADMIN_NAME`, `ADMIN_EMAIL` and `ADMIN_PASSWORD` from the root `.env`; `npm run bootstrap:admin` refuses a second Admin and stores only an Argon2id password hash. Remove these variables after bootstrap. No default account is created.
 
-Set a unique `JWT_SECRET` of at least 32 characters. Configure SMTP to send invitation and password-reset links and set `GOOGLE_CLIENT_ID` for Google sign-in. Access tokens expire in 15 minutes; refresh tokens are stored only as SHA-256 hashes, single-use and rotated on refresh. Redis stores access-token revocations and sliding idle-session expiry. The API reads the current account role from PostgreSQL on every authenticated request.
+Set a unique `JWT_SECRET` of at least 32 characters. Configure SMTP to send invitation and password-reset links and set `GOOGLE_CLIENT_ID` for Google sign-in. Access tokens expire in 15 minutes; refresh tokens are stored only as SHA-256 hashes, single-use and rotated on refresh. MongoDB stores money and hours as BSON `Decimal128` values. Audit records are insert-only in API routes; production Atlas credentials should lack update/delete permission on that collection.
 
-Request throttling is shared through Redis. When deployed behind a trusted reverse proxy, set `TRUST_PROXY_HOPS` to the exact number of trusted proxy hops and keep the API inaccessible to direct untrusted clients.
+Request throttling and session revocation use Redis. When deployed behind a trusted reverse proxy, configure trusted proxy handling and keep the API inaccessible to direct untrusted clients.

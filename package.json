@@ -1,18 +1,13 @@
 {
   "name": "workplace-monitoring",
   "private": true,
-  "workspaces": ["apps/*", "packages/*"],
+  "workspaces": ["apps/web", "packages/*"],
   "scripts": {
     "dev:web": "npm run dev --workspace @workplace/web",
-    "dev:api": "npm run dev --workspace @workplace/api",
+    "dev:api": "cd apps/api && python -m flask --app app:create_app run --debug --host 0.0.0.0 --port 4000",
     "build:web": "npm run build --workspace @workplace/web",
-    "build:api": "npm run build --workspace @workplace/api",
+    "build:api": "python -m compileall -q apps/api/app apps/api/bootstrap_admin.py",
     "lint:web": "npm run lint --workspace @workplace/web",
-    "prisma:generate": "prisma generate --schema prisma/schema.prisma",
-    "prisma:migrate": "prisma migrate deploy --schema prisma/schema.prisma",
-    "bootstrap:admin": "npm run bootstrap:admin --workspace @workplace/api"
-  },
-  "devDependencies": {
-    "prisma": "^6.0.0"
+    "bootstrap:admin": "python apps/api/bootstrap_admin.py"
   }
 }
