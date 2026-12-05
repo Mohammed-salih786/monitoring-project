@@ -14,6 +14,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from .db import close_db, init_db, mongo
 from .routes import api
+from .security import redis_client, using_development_memory
 
 load_dotenv(Path(__file__).resolve().parents[3] / '.env', override=False)
 
@@ -29,7 +30,11 @@ def create_app() -> Flask:
         app.wsgi_app = ProxyFix(app.wsgi_app, x_for=proxy_hops, x_proto=proxy_hops, x_host=proxy_hops)
     origins = [origin.strip() for origin in os.getenv('WEB_ORIGIN', 'http://localhost:3000').split(',') if origin.strip()]
     CORS(app, origins=origins, supports_credentials=True)
-    limiter = Limiter(get_remote_address, app=app, storage_uri=os.getenv('REDIS_URL', 'redis://localhost:6379/0'), default_limits=['300 per hour'])
+    cache = redis_client()
+    memory_mode = using_development_memory(cache)
+    storage = 'memory://' if memory_mode else os.getenv('REDIS_URL', 'redis://localhost:6379/0')
+    app.extensions['redis_mode'] = 'development-memory' if memory_mode else 'redis'
+    limiter = Limiter(get_remote_address, app=app, storage_uri=storage, default_limits=['300 per hour'])
     app.extensions['limiter'] = limiter
     app.teardown_appcontext(close_db)
 

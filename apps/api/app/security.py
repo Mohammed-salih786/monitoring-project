@@ -3,6 +3,8 @@ from __future__ import annotations
 import hashlib
 import os
 import secrets
+import threading
+import time
 import uuid
 from datetime import datetime, timedelta, timezone
 from functools import wraps
@@ -18,6 +20,54 @@ from .db import collection
 
 hasher = PasswordHasher()
 _redis = None
+
+
+class _DevelopmentMemoryRedis:
+    """Process-local fallback for local development only; never used in production."""
+    def __init__(self):
+        self._values = {}
+        self._lock = threading.RLock()
+
+    def _read(self, key):
+        item = self._values.get(key)
+        if item and item[1] is not None and item[1] <= time.monotonic():
+            self._values.pop(key, None)
+            return None
+        return item
+
+    def setex(self, key, seconds, value):
+        with self._lock:
+            self._values[key] = (str(value), time.monotonic() + int(seconds))
+            return True
+
+    def exists(self, key):
+        with self._lock:
+            return int(self._read(key) is not None)
+
+    def expire(self, key, seconds):
+        with self._lock:
+            item = self._read(key)
+            if item is None:
+                return False
+            self._values[key] = (item[0], time.monotonic() + int(seconds))
+            return True
+
+    def delete(self, *keys):
+        with self._lock:
+            return sum(self._values.pop(key, None) is not None for key in keys)
+
+    def incr(self, key):
+        with self._lock:
+            item = self._read(key)
+            expiry = item[1] if item else None
+            value = int(item[0]) + 1 if item else 1
+            self._values[key] = (str(value), expiry)
+            return value
+
+
+def using_development_memory(redis_instance=None) -> bool:
+    candidate = redis_instance if redis_instance is not None else _redis
+    return isinstance(candidate, _DevelopmentMemoryRedis)
 
 
 def now_utc() -> datetime:
@@ -44,7 +94,14 @@ def verify_password(encoded: str | None, candidate: str) -> bool:
 def redis_client():
     global _redis
     if _redis is None:
-        _redis = redis.Redis.from_url(os.environ['REDIS_URL'], decode_responses=True, socket_connect_timeout=3)
+        candidate = redis.Redis.from_url(os.environ['REDIS_URL'], decode_responses=True, socket_connect_timeout=2)
+        try:
+            candidate.ping()
+            _redis = candidate
+        except (redis.RedisError, OSError, TimeoutError):
+            if os.getenv('APP_ENV', 'production').lower() != 'development':
+                raise
+            _redis = _DevelopmentMemoryRedis()
     return _redis
 
 
