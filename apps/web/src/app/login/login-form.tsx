@@ -4,6 +4,7 @@ import { FormEvent, useRef, useState } from 'react';
 import Link from 'next/link';
 import Script from 'next/script';
 import { useRouter } from 'next/navigation';
+import { roleHome } from '@/lib/role-home';
 
 declare global {
   interface Window {
@@ -36,7 +37,7 @@ export default function LoginForm() {
       const response = await fetch('/api/auth/google', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ idToken }) });
       const data = await response.json();
       if (!response.ok) { setError(Array.isArray(data.message) ? data.message[0] : data.message ?? 'Google sign-in failed.'); return; }
-      router.push('/');
+      router.push(roleHome(data.user?.role));
     } catch { setError('Unable to reach the sign-in service. Try again.'); }
     finally { setBusy(false); }
   }
@@ -47,9 +48,10 @@ export default function LoginForm() {
       const response = await fetch('/api/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ email: form.get('email'), password: form.get('password') }) });
       const data = await response.json();
       if (!response.ok) { setError(Array.isArray(data.message) ? data.message[0] : data.message ?? 'Sign in failed.'); return; }
-      router.push('/');
+      router.push(roleHome(data.user?.role));
     } catch { setError('Unable to reach the sign-in service. Try again.'); }
     finally { setBusy(false); }
   }
   return <><form className="login-form" onSubmit={submit}><label>Email address<input name="email" type="email" autoComplete="username" required maxLength={254} /></label><label>Password<input name="password" type="password" autoComplete="current-password" required minLength={12} maxLength={200} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button login-submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button><Link className="forgot-link" href="/reset-password">Forgot your password?</Link><p className="invite-note">Workplace is invite-only. Ask your Admin for an invitation.</p></form>{process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && <div className="google-auth"><Script src="https://accounts.google.com/gsi/client" strategy="afterInteractive" onLoad={initGoogle} /><div ref={googleButton} /><noscript>Enable JavaScript to sign in with Google.</noscript></div>}</>;
 }
+

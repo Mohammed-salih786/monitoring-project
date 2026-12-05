@@ -2,6 +2,7 @@
 
 import { FormEvent, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { roleHome } from '@/lib/role-home';
 
 export default function AcceptInvitationForm({ token }: { token: string }) {
   const router = useRouter();
@@ -14,9 +15,10 @@ export default function AcceptInvitationForm({ token }: { token: string }) {
       const response = await fetch('/api/auth/accept-invitation', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token, name: form.get('name'), password: form.get('password') }) });
       const data = await response.json();
       if (!response.ok) { setError(Array.isArray(data.message) ? data.message[0] : data.message ?? 'Invitation could not be accepted.'); return; }
-      router.push('/');
+      router.push(roleHome(data.user?.role));
     } catch { setError('Unable to reach the invitation service. Try again.'); }
     finally { setBusy(false); }
   }
   return <form className="login-form" onSubmit={submit}><label>Your name<input name="name" autoComplete="name" required maxLength={120} /></label><label>Create a password<input name="password" type="password" autoComplete="new-password" required minLength={12} maxLength={200} /></label>{error && <p className="form-error" role="alert">{error}</p>}<button className="primary-button login-submit" disabled={busy}>{busy ? 'Setting up account…' : 'Accept invitation'}</button></form>;
 }
+
