@@ -1,6 +1,6 @@
 .ring{background:#eeeef3}
 .form-notice{margin:0;color:#187b5f;font-size:10px}
 .profile-glyph{font-size:14px;color:#8b78d7}
-.logout-action{margin-left:auto;border:0;background:none;padding:4px;color:#8a8b98;font-size:9px}
-.logout-action:hover{color:#5f4ab8}
-@media(prefers-color-scheme:dark){.ring{background:#35343d}}
+.logout-action{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 12px;border:1px solid #e5e5eb;border-radius:6px;background:#fff;color:#595a67;font-size:11px;font-weight:600;white-space:nowrap}.logout-action:hover{background:#f7f7fa;color:#20212b}.logout-action:disabled{opacity:.65;cursor:wait}
+
+@media(prefers-color-scheme:dark){.ring{background:#35343d}.logout-action{background:#202028;border-color:#393844;color:#e3e2ea}.logout-action:hover{background:#2b2a34;color:#fff}}
