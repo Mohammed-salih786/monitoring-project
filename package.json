@@ -6,7 +6,7 @@
     "dev:web": "npm run dev --workspace @workplace/web",
     "dev:api": "cd apps/api && python -m flask --app app:create_app run --debug --host 0.0.0.0 --port 4000",
     "build:web": "npm run build --workspace @workplace/web",
-    "build:api": "python -m compileall -q apps/api/app apps/api/bootstrap_admin.py",
+    "build:api": "python -m compileall -q apps/api/app apps/api/bootstrap_admin.py apps/api/index.py",
     "lint:web": "npm run lint --workspace @workplace/web",
     "bootstrap:admin": "python apps/api/bootstrap_admin.py"
   }
